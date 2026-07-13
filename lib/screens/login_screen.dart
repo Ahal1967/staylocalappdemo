@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'; // Import Supabase
+import '../supabase_helper.dart'; // Import helper database kamu
 import 'home_shell.dart';
-import '../screens/home_shell.dart';
+import 'register_screen.dart'; // Import agar bisa pindah ke halaman daftar
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -15,6 +17,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _isDarkMode = false;
   bool _obscurePassword = true;
+  bool _isLoading = false; // Indikator proses loading database
 
   @override
   void dispose() {
@@ -29,7 +32,10 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
-  void _handleLogin() {
+  // ==========================================
+  // LOGIKA LOGIN SUPABASE (SUDAH AKTIF)
+  // ==========================================
+  Future<void> _handleLogin() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
 
@@ -40,9 +46,38 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (context) => const HomeShell()),
-    );
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Menggunakan helper kamu untuk masuk ke sistem
+      final backend = SupabaseHelper();
+      await backend.signIn(email, password);
+
+      if (!mounted) return;
+
+      // Jika sukses, ganti halaman ke dashboard utama
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (context) => const HomeShell()),
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Terjadi kesalahan koneksi sistem.')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -115,9 +150,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             Text(
                               'Masuk untuk memesan homestay lokal',
                               style: TextStyle(
-                                fontSize: 14,
-                                color: Colors.white.withValues(alpha: 0.90),
-                              ),
+                                  fontSize: 14,
+                                  color: Colors.white.withValues(alpha: 0.90)),
                             ),
                             const SizedBox(height: 28),
                             _buildTextField(
@@ -139,7 +173,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               width: double.infinity,
                               height: 54,
                               child: ElevatedButton(
-                                onPressed: _handleLogin,
+                                onPressed: _isLoading ? null : _handleLogin,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.white,
                                   foregroundColor: const Color(0xFF3B78E7),
@@ -148,23 +182,40 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   elevation: 0,
                                 ),
-                                child: const Text(
-                                  'Login',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                                child: _isLoading
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.4,
+                                          color: Color(0xFF3B78E7),
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Login',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                               ),
                             ),
                             const SizedBox(height: 20),
                             GestureDetector(
-                              onTap: () {},
+                              onPressed: () {
+                                // Navigasi ke Halaman Register saat diklik
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                      builder: (context) =>
+                                          const RegisterScreen()),
+                                );
+                              },
                               child: RichText(
                                 text: TextSpan(
                                   style: TextStyle(
                                     fontSize: 14,
-                                    color: Colors.white.withValues(alpha: 0.90),
+                                    color: Colors.white
+                                        .withValues(alpha: 0.90),
                                   ),
                                   children: const [
                                     TextSpan(text: 'Belum punya akun? '),
@@ -189,7 +240,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   height: 24,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: Colors.white.withValues(alpha: 0.30),
+                                    color: Colors.white
+                                        .withValues(alpha: 0.30),
                                   ),
                                   child: const Icon(
                                     Icons.home_rounded,
@@ -202,7 +254,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   '© 2026 StayLocal',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.white.withValues(alpha: 0.85),
+                                    color: Colors.white
+                                        .withValues(alpha: 0.85),
                                   ),
                                 ),
                               ],

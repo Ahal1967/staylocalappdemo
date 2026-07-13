@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'providers/theme_provider.dart';
 import 'providers/favorite_provider.dart';
@@ -9,6 +10,10 @@ import 'screens/login_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  await Supabase.initialize(
+    url: 'https://lytistlkdjlreqfgcdjw.supabase.co',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx5dGlzdGxrZGpscmVxZmdjZGp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM5MjU0MjUsImV4cCI6MjA5OTUwMTQyNX0._qWTDgFlcP5aLpixyCsw63wKaDmT1yAhOH02Sd9YQm4',
+  );
   runApp(const StayLocalApp());
 }
 

@@ -1,7 +1,8 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'; // 1. Diubah ke Supabase
 import '../providers/theme_provider.dart';
+import '../supabase_helper.dart'; // 2. Memanggil helper backend kamu
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -30,6 +31,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  // ==========================================
+  // LOGIKA BACKEND SUPABASE (SUDAH DIPERBARUI)
+  // ==========================================
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -40,40 +44,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
+      // Memanggil fungsi signUp dari SupabaseHelper yang kamu buat
+      final backend = SupabaseHelper();
+      await backend.signUp(
+        _emailController.text.trim(),
+        _passwordController.text.trim(),
+        _nameController.text.trim(),
+        'owner', // Role default untuk pemilik UMKM lokal sesuai target SDG 8
       );
 
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Registrasi berhasil. Silakan login.')),
+        const SnackBar(content: Text('Registrasi berhasil! Silakan login.')),
       );
-    } on FirebaseAuthException catch (e) {
-      String message = 'Registrasi gagal';
-
-      if (e.code == 'weak-password') {
-        message = 'Password terlalu lemah';
-      } else if (e.code == 'email-already-in-use') {
-        message = 'Email sudah terdaftar';
-      } else if (e.code == 'invalid-email') {
-        message = 'Format email tidak valid';
-      } else if (e.code == 'operation-not-allowed') {
-        message = 'Email/Password belum diaktifkan di Firebase';
-      } else if (e.code == 'network-request-failed') {
-        message = 'Periksa koneksi internet';
-      }
-
-      if (!mounted) {
-        return;
-      }
-
+    } on AuthException catch (e) { // Menangani error spesifik dari Supabase Auth
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) { // Menangani error umum sistem
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Terjadi kesalahan koneksi database.')),
       );
     } finally {
       if (mounted) {
